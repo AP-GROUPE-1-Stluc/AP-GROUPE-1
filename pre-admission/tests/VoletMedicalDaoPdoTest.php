@@ -33,6 +33,10 @@ final class VoletMedicalDaoPdoTest extends TestCase
             'CREATE TABLE dossier_medical (id_patient INTEGER PRIMARY KEY REFERENCES patient, antecedents_detail TEXT, allergies_detail TEXT,
                 aucune_allergie_connue INTEGER NOT NULL DEFAULT 0, date_mise_a_jour TEXT NOT NULL,
                 id_personnel_mise_a_jour INTEGER NOT NULL REFERENCES personnel)',
+            'CREATE TABLE historique_volet_medical (id_historique INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_preadmission INTEGER NOT NULL REFERENCES preadmission, id_patient INTEGER NOT NULL REFERENCES patient,
+                id_personnel INTEGER NOT NULL REFERENCES personnel, date_action TEXT NOT NULL, rubrique TEXT NOT NULL,
+                action TEXT NOT NULL, ancienne_valeur TEXT, nouvelle_valeur TEXT)',
         ] as $sql) {
             $this->pdo->exec($sql);
         }
@@ -122,6 +126,70 @@ final class VoletMedicalDaoPdoTest extends TestCase
             $this->assertSame(0, $this->compter('dossier_medical'));
             $this->assertSame(0, $this->compter('atteint_de'));
             $this->assertSame(0, $this->compter('avis_preop'));
+        }
+    }
+
+    // ------------------------------------------------------------ traçabilité
+
+    public function testPremierEnregistrementTraceChaqueAjoutAvecAuteurEtDate(): void
+    {
+        $this->assertSame(6, $this->dao->enregistrer(1, 1, 2, $this->donnees(), '2026-11-30 10:00:00'));
+
+        $historique = $this->dao->historique(1);
+        $this->assertCount(6, $historique);   // antécédents, Diabète, HTA, allergies, traitement, avis
+        foreach ($historique as $h) {
+            $this->assertSame('Ajout', $h['action']);
+            $this->assertSame('LEROY', $h['auteur_nom']);
+            $this->assertSame('2026-11-30 10:00:00', $h['date_action']);
+            $this->assertEquals(1, $h['id_preadmission']);
+        }
+        $this->assertContains('Ibuprofène — 400 mg, 3x/j, Orale', array_column($historique, 'nouvelle_valeur'));
+        $this->assertContains('Favorable : Aucune contre-indication.', array_column($historique, 'nouvelle_valeur'));
+    }
+
+    public function testModificationTraceeAvecValeurAvantEtApres(): void
+    {
+        $this->dao->enregistrer(1, 1, 2, $this->donnees(), '2026-11-30 10:00:00');
+        $cle = $this->dao->clesTraitements(1)[0];
+        $sansNouveauTraitement = ['nouveau_medicament' => '', 'nouveau_dosage' => '', 'nouveau_frequence' => '', 'nouveau_voie' => ''];
+
+        // Un autre médecin modifie : antécédent HTA retiré, traitement supprimé, avis changé
+        $this->dao->enregistrer(1, 1, 5, $this->donnees($sansNouveauTraitement + [
+            'pathologies' => ['1'], 'supprimer_traitement' => [$cle],
+            'avis_global' => 'A_DISCUTER', 'avis_detaille' => 'Bilan cardiaque à prévoir.',
+        ]), '2026-11-30 11:00:00');
+
+        $recents = array_filter($this->dao->historique(1), fn($h) => $h['date_action'] === '2026-11-30 11:00:00');
+        $this->assertCount(3, $recents);
+        $parRubrique = array_column($recents, null, 'rubrique');
+        $this->assertSame('Suppression', $parRubrique['Antécédents']['action']);
+        $this->assertSame('HTA', $parRubrique['Antécédents']['ancienne_valeur']);
+        $this->assertSame('Suppression', $parRubrique['Traitements']['action']);
+        $this->assertSame('Modification', $parRubrique['Avis pré-opératoire']['action']);
+        $this->assertSame('Favorable : Aucune contre-indication.', $parRubrique['Avis pré-opératoire']['ancienne_valeur']);
+        $this->assertSame('À discuter : Bilan cardiaque à prévoir.', $parRubrique['Avis pré-opératoire']['nouvelle_valeur']);
+        $this->assertSame('MOREAU', $parRubrique['Avis pré-opératoire']['auteur_nom']);   // le bon auteur
+    }
+
+    public function testRienNEstTraceSiRienNAChange(): void
+    {
+        $this->dao->enregistrer(1, 1, 2, $this->donnees(), '2026-11-30 10:00:00');
+        $memesDonnees = $this->donnees(['nouveau_medicament' => '', 'nouveau_dosage' => '', 'nouveau_frequence' => '', 'nouveau_voie' => '']);
+
+        $this->assertSame(0, $this->dao->enregistrer(1, 1, 2, $memesDonnees, '2026-11-30 12:00:00'));
+        $this->assertSame(6, $this->compter('historique_volet_medical'));
+        $this->assertEquals('2026-11-30 10:00:00', $this->pdo->query('SELECT date_mise_a_jour FROM dossier_medical')->fetchColumn());
+    }
+
+    public function testEchecSansTraceDansLHistorique(): void
+    {
+        $donnees = $this->donnees();
+        $donnees['nouveau_traitement']['id_medicament'] = 999;   // la clé étrangère refuse
+        try {
+            $this->dao->enregistrer(1, 1, 2, $donnees, '2026-11-30 10:00:00');
+            $this->fail('Une exception était attendue.');
+        } catch (PDOException) {
+            $this->assertSame(0, $this->compter('historique_volet_medical'));
         }
     }
 

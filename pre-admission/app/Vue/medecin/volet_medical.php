@@ -172,5 +172,38 @@ $confidentiel = '<p class="confidentiel">* Données confidentielles — accès r
       <button type="submit">Enregistrer les données médicales</button>
     </div>
   </form>
+
+  <!-- Traçabilité : qui a changé quoi, et quand -->
+  <section class="bloc bloc-medical historique">
+    <h2>🔒 Historique des modifications</h2>
+    <?php if ($historique === []): ?>
+      <p class="note">Aucune modification enregistrée pour ce patient.</p>
+    <?php else: ?>
+      <div class="tableau-defilant">
+        <table class="tableau">
+          <thead>
+            <tr>
+              <th scope="col">Date</th><th scope="col">Auteur</th><th scope="col">Pré-adm.</th>
+              <th scope="col">Rubrique</th><th scope="col">Action</th><th scope="col">Avant</th><th scope="col">Après</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php foreach ($historique as $h): ?>
+              <tr>
+                <td class="sans-retour"><?= e(date_fr($h['date_action'])) ?> <?= e(substr((string) $h['date_action'], 11, 5)) ?></td>
+                <td>Dr <?= e($h['auteur_prenom'] . ' ' . $h['auteur_nom']) ?></td>
+                <td>n° <?= e((string) $h['id_preadmission']) ?></td>
+                <td><?= e($h['rubrique']) ?></td>
+                <td><span class="statut action-<?= e(strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $h['action']) ?: $h['action'])) ?>"><?= e($h['action']) ?></span></td>
+                <td class="valeur-historique"><?= $h['ancienne_valeur'] === null ? '—' : nl2br(e($h['ancienne_valeur'])) ?></td>
+                <td class="valeur-historique"><?= $h['nouvelle_valeur'] === null ? '—' : nl2br(e($h['nouvelle_valeur'])) ?></td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+    <?= $confidentiel ?>
+  </section>
 </main>
 <?php require __DIR__ . '/../partials/bas.php'; ?>
