@@ -70,7 +70,7 @@ La protection (session + profil) est alors automatique.
 ## Tests unitaires (PHPUnit)
 Une seule fois, dans le dossier du projet : `composer install`
 (Composer : https://getcomposer.org — ou dans PhpStorm/VS Code avec l'extension PHP).
-Puis : `vendor/bin/phpunit` (Windows : `vendor\bin\phpunit`) — 43 tests.
+Puis : `vendor/bin/phpunit` (Windows : `vendor\bin\phpunit`) — 61 tests.
 PHP doit avoir les extensions `pdo_mysql` et `pdo_sqlite` (c'est le cas du PHP de XAMPP : `C:\xampp\php\php.exe vendor\bin\phpunit`).
 
 | Test | Ce qui est vérifié |
@@ -81,6 +81,8 @@ PHP doit avoir les extensions `pdo_mysql` et `pdo_sqlite` (c'est le cas du PHP d
 
 | `ValidationPreadmissionTest` | contrôles de saisie côté serveur : champs obligatoires, formats de date, de téléphone, de numéro de sécurité sociale, valeurs hors liste |
 | `PreadmissionDaoPdoTest` | enregistrement complet avec liaisons (service, couverture), patient déjà connu sans doublon, transaction annulée en cas d'échec, injection SQL sans effet |
+| `ValidationVoletMedicalTest` | volet médical : antécédents et médicaments hors liste refusés, traitement incomplet, « aucune allergie » incohérente, avis global obligatoire avec un avis détaillé |
+| `VoletMedicalDaoPdoTest` | volet médical : liste du médecin sans brouillon ni dossier d'un autre médecin, enregistrement et modifications, transaction annulée en cas d'échec, injection SQL sans effet |
 
 ## Création d'une pré-admission (secrétaire médicale)
 Pages `?page=preadmission_patient` → `preadmission_sejour` → `preadmission_confirmation`,
@@ -96,6 +98,17 @@ réservées au profil secrétaire (les autres profils reçoivent « Accès inter
   `preadmission`, `personne_contact`, `designe`.
 - Données administratives uniquement : le volet médical relève du profil médecin (sprint suivant).
 - Pas encore fait (maquette, écran 2) : prise de rendez-vous et pièces justificatives.
+
+## Volet médical (médecin)
+Pages `?page=accueil_medecin` (liste) et `?page=volet_medical&id=...` (consultation et complément), conformes à la maquette.
+
+- **Accès** : profil médecin (contrôleur frontal) **et** praticien responsable de la pré-admission ; brouillons exclus.
+  Secrétaire, département administratif, informaticien, autre médecin : refus côté serveur (403).
+- **Données** : antécédents détaillés, allergies et « aucune allergie connue » dans `dossier_medical` (table séparée de `patient`
+  pour que la secrétaire ne charge jamais de données de santé) ; antécédents courants dans `atteint_de` ; traitements dans `prescrit` ;
+  avis pré-opératoire dans `avis_preop`.
+- **Base** : script d'évolution `bdd/evolution_02_volet_medical.sql` à lancer en root **avant** de déployer cette version.
+- N° de sécurité sociale masqué à l'écran (minimisation RGPD).
 
 ## Les 5 points de contrôle (fiches de recette)
 Sur l'environnement de test : **http://192.168.20.22/slam/pre-admission/public/**

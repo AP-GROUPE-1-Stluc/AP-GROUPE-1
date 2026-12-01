@@ -430,3 +430,41 @@ INSERT INTO est_couvert_par (id_patient, id_organisme, regime, exoneration_ald, 
 
 INSERT INTO est_affilie (id_patient, id_mutuelle, numero_adherent) VALUES
  (1, 1, 'HM-00458812');
+
+-- =====================================================================
+-- Volet médical (évolution n° 2, Sprint 4) : dossier_medical + référentiels
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS dossier_medical (
+  id_patient               INT PRIMARY KEY,
+  antecedents_detail       TEXT NULL,
+  allergies_detail         TEXT NULL,
+  aucune_allergie_connue   TINYINT(1) NOT NULL DEFAULT 0,
+  date_mise_a_jour         DATETIME NOT NULL,
+  id_personnel_mise_a_jour INT NOT NULL,
+  CONSTRAINT fk_dossier_patient   FOREIGN KEY (id_patient)               REFERENCES patient(id_patient),
+  CONSTRAINT fk_dossier_personnel FOREIGN KEY (id_personnel_mise_a_jour) REFERENCES personnel(id_personnel)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Antécédents courants (ajoutés seulement s'ils n'existent pas déjà)
+INSERT INTO pathologie (libelle, code_cim10, description)
+SELECT 'Diabète', 'E14', 'Diabète sucré' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM pathologie WHERE code_cim10 = 'E14');
+INSERT INTO pathologie (libelle, code_cim10, description)
+SELECT 'HTA', 'I10', 'Hypertension artérielle essentielle' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM pathologie WHERE code_cim10 = 'I10');
+INSERT INTO pathologie (libelle, code_cim10, description)
+SELECT 'Cardiopathie', 'I51.9', 'Cardiopathie, sans précision' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM pathologie WHERE code_cim10 = 'I51.9');
+
+-- Médicaments fictifs (ajoutés seulement si le référentiel est vide)
+INSERT INTO medicament (nom_commercial, dci, forme_pharmacologique, dosage)
+SELECT * FROM (
+  SELECT 'Ibuprofène' AS n, 'Ibuprofène' AS d, 'Comprimé' AS f, '400 mg' AS g UNION ALL
+  SELECT 'Doliprane',   'Paracétamol',          'Comprimé', '1 g'    UNION ALL
+  SELECT 'Clamoxyl',    'Amoxicilline',         'Gélule',   '1 g'    UNION ALL
+  SELECT 'Glucophage',  'Metformine',           'Comprimé', '850 mg' UNION ALL
+  SELECT 'Triatec',     'Ramipril',             'Comprimé', '5 mg'   UNION ALL
+  SELECT 'Kardégic',    'Acide acétylsalicylique', 'Sachet', '75 mg' UNION ALL
+  SELECT 'Lévothyrox',  'Lévothyroxine',        'Comprimé', '75 µg'
+) AS m
+WHERE NOT EXISTS (SELECT 1 FROM medicament);

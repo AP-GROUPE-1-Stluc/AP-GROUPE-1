@@ -1,0 +1,112 @@
+<?php
+namespace App\Controleur;
+
+use App\Modele\Dao\VoletMedicalDaoPdo;
+use App\Modele\Service\ControleAcces;
+use App\Modele\Service\ValidationVoletMedical;
+
+/**
+ * CONTRÔLEUR du volet médical (profil médecin).
+ * Le contrôleur frontal a DÉJÀ vérifié la session et le profil médecin ;
+ * ici on vérifie en plus que le médecin est le praticien responsable de la pré-admission.
+ */
+final class VoletMedicalControleur
+{
+    public function __construct(private readonly VoletMedicalDaoPdo $dao) {}
+
+    /** Accueil du médecin : ses pré-admissions. */
+    public function liste(): void
+    {
+        $utilisateur = Session::utilisateur();
+        Rendu::vue('medecin/accueil', [
+            'utilisateur'   => $utilisateur,
+            'csrf'          => Session::jetonCsrf(),
+            'preadmissions' => $this->dao->preadmissionsDuMedecin($utilisateur->id),
+        ]);
+    }
+
+    /** Consultation et complément du volet médical d'une pré-admission. */
+    public function dossier(): void
+    {
+        $utilisateur = Session::utilisateur();
+        $id = $_GET['id'] ?? '';
+        $entete = is_string($id) && ctype_digit($id) ? $this->dao->entete((int) $id) : null;
+
+        if ($entete === null) {
+            Rendu::vue('erreur404', [], 404);
+            return;
+        }
+        // Contrôle côté serveur : un autre médecin, ou une adresse tapée à la main, est refusé
+        if (!ControleAcces::peutOuvrirVoletMedical($utilisateur, $entete)) {
+            Rendu::vue('erreur403', [], 403);
+            return;
+        }
+
+        $idPreadmission = (int) $entete['id_preadmission'];
+        $idPatient      = (int) $entete['id_patient'];
+        $ref            = $this->dao->referentiels();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->vue($entete, $ref, $this->valeursDepuisLaBase($idPreadmission, $idPatient), [],
+                null, isset($_GET['enregistre']) ? 'Données médicales enregistrées.' : null);
+            return;
+        }
+        if (!Session::verifierCsrf($_POST['csrf'] ?? null)) {
+            $this->vue($entete, $ref, $this->valeursDepuisLaBase($idPreadmission, $idPatient) + $_POST, [],
+                'Session expirée, veuillez réessayer.', null, 400);
+            return;
+        }
+
+        [$donnees, $erreurs] = ValidationVoletMedical::valider(
+            $_POST,
+            array_column($ref['pathologies'], 'id'),
+            array_column($ref['medicaments'], 'id'),
+            $this->dao->clesTraitements($idPatient)
+        );
+        if ($erreurs !== []) {
+            $valeurs = $_POST + ['traitements' => $this->dao->volet($idPreadmission, $idPatient)['traitements']];
+            $this->vue($entete, $ref, $valeurs, $erreurs, 'Le formulaire contient des erreurs : rien n\'a été enregistré.', null, 422);
+            return;
+        }
+
+        try {
+            $this->dao->enregistrer($idPreadmission, $idPatient, $utilisateur->id, $donnees);
+        } catch (\PDOException $e) {
+            error_log('Volet médical non enregistré : ' . $e->getMessage());
+            $valeurs = $_POST + ['traitements' => $this->dao->volet($idPreadmission, $idPatient)['traitements']];
+            $this->vue($entete, $ref, $valeurs, [], 'Erreur lors de l\'enregistrement : rien n\'a été enregistré. Réessayez.', null, 500);
+            return;
+        }
+        Rendu::rediriger('volet_medical', ['id' => $idPreadmission, 'enregistre' => 1]);
+    }
+
+    /** Valeurs du formulaire lues en base (affichage initial). */
+    private function valeursDepuisLaBase(int $idPreadmission, int $idPatient): array
+    {
+        $volet = $this->dao->volet($idPreadmission, $idPatient);
+        return [
+            'antecedents_detail'     => $volet['dossier']['antecedents_detail'] ?? '',
+            'pathologies'            => $volet['pathologies'],
+            'allergies_detail'       => $volet['dossier']['allergies_detail'] ?? '',
+            'aucune_allergie_connue' => !empty($volet['dossier']['aucune_allergie_connue']),
+            'traitements'            => $volet['traitements'],
+            'avis_detaille'          => $volet['avis']['avis_detaille'] ?? '',
+            'avis_global'            => $volet['avis']['avis_global'] ?? '',
+            'date_avis'              => $volet['avis']['date_avis'] ?? null,
+        ];
+    }
+
+    private function vue(array $entete, array $ref, array $valeurs, array $erreurs, ?string $erreur, ?string $info, int $code = 200): void
+    {
+        Rendu::vue('medecin/volet_medical', [
+            'utilisateur' => Session::utilisateur(),
+            'csrf'        => Session::jetonCsrf(),
+            'entete'      => $entete,
+            'ref'         => $ref,
+            'valeurs'     => $valeurs,
+            'erreurs'     => $erreurs,
+            'erreur'      => $erreur,
+            'info'        => $info,
+        ], $code);
+    }
+}

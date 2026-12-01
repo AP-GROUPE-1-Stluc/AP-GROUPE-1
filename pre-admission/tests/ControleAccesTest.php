@@ -50,6 +50,31 @@ final class ControleAccesTest extends TestCase
         }
     }
 
+    public function testVoletMedicalReserveAuMedecin(): void
+    {
+        $this->assertSame(ControleAcces::NON_CONNECTE, ControleAcces::verifier(null, 'volet_medical'));
+        foreach (Profil::cases() as $profil) {
+            $attendu = $profil === Profil::MEDECIN ? ControleAcces::AUTORISE : ControleAcces::INTERDIT;
+            $this->assertSame($attendu, ControleAcces::verifier(self::utilisateur($profil), 'volet_medical'), $profil->value);
+        }
+    }
+
+    public function testVoletMedicalReserveAuMedecinResponsable(): void
+    {
+        $dossier = ['id_personnel_responsable' => 1, 'statut' => 'EN_ATTENTE_VALIDATION'];
+        $medecin = self::utilisateur(Profil::MEDECIN);                       // id 1 : responsable
+        $autreMedecin = new Utilisateur(7, 'autre', 'AUTRE', 'Medecin', Profil::MEDECIN);
+
+        $this->assertTrue(ControleAcces::peutOuvrirVoletMedical($medecin, $dossier));
+        $this->assertFalse(ControleAcces::peutOuvrirVoletMedical($autreMedecin, $dossier));   // pas son patient
+        $this->assertFalse(ControleAcces::peutOuvrirVoletMedical(null, $dossier));            // sans session
+        $this->assertFalse(ControleAcces::peutOuvrirVoletMedical($medecin, null));            // dossier inexistant
+        $this->assertFalse(ControleAcces::peutOuvrirVoletMedical($medecin, ['statut' => 'BROUILLON'] + $dossier));
+        foreach ([Profil::SECRETAIRE, Profil::ADMINISTRATIF, Profil::INFORMATICIEN] as $profil) {
+            $this->assertFalse(ControleAcces::peutOuvrirVoletMedical(self::utilisateur($profil), $dossier), $profil->value);
+        }
+    }
+
     public function testConnexionEtDeconnexionNeSontPasProtegees(): void
     {
         $this->assertFalse(ControleAcces::estProtegee('connexion'));
