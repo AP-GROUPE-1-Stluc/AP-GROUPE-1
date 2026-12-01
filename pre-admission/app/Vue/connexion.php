@@ -5,7 +5,7 @@ require __DIR__ . '/partials/haut.php';
 ?>
 <div class="centre">
   <form class="carte" method="post" action="index.php?page=connexion" novalidate>
-    <h1>Clinique LPFHhhhhhhhhhhhhhhhh</h1>
+    <h1>Clinique LPFH</h1>
     <p class="sous-titre">Application de pré-admission</p>
 
     <?php if (!empty($erreur)): ?>
