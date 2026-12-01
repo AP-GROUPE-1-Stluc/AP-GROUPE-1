@@ -12,12 +12,14 @@ use App\Controleur\AccueilControleur;
 use App\Controleur\ConnexionControleur;
 use App\Controleur\DeconnexionControleur;
 use App\Controleur\PreadmissionControleur;
+use App\Controleur\PriseEnChargeControleur;
 use App\Controleur\Rendu;
 use App\Controleur\Session;
 use App\Controleur\VoletMedicalControleur;
 use App\Modele\Dao\CompteDaoPdo;
 use App\Modele\Dao\Database;
 use App\Modele\Dao\PreadmissionDaoPdo;
+use App\Modele\Dao\PriseEnChargeDaoPdo;
 use App\Modele\Dao\VoletMedicalDaoPdo;
 use App\Modele\Service\AuthService;
 use App\Modele\Service\ControleAcces;
@@ -48,9 +50,19 @@ switch ($page) {
         (new DeconnexionControleur())->deconnecter();
         break;
 
-    case 'accueil_administratif':
     case 'accueil_informaticien':
         (new AccueilControleur())->afficher($page);
+        break;
+
+    case 'accueil_administratif':       // pré-admissions à valider
+    case 'prise_en_charge':
+        try {
+            $controleur = new PriseEnChargeControleur(new PriseEnChargeDaoPdo(Database::connexion()));
+            $page === 'accueil_administratif' ? $controleur->liste() : $controleur->dossier();
+        } catch (\PDOException $e) {
+            error_log('Base de données inaccessible : ' . $e->getMessage());
+            Rendu::vue('erreur500', [], 500);
+        }
         break;
 
     case 'accueil_medecin':             // liste des pré-admissions du médecin

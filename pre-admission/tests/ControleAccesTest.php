@@ -75,6 +75,19 @@ final class ControleAccesTest extends TestCase
         }
     }
 
+    public function testPriseEnChargeReserveeAuDepartementAdministratif(): void
+    {
+        foreach (['accueil_administratif', 'prise_en_charge'] as $page) {
+            $this->assertSame(ControleAcces::NON_CONNECTE, ControleAcces::verifier(null, $page), $page);
+            foreach (Profil::cases() as $profil) {
+                $attendu = $profil === Profil::ADMINISTRATIF ? ControleAcces::AUTORISE : ControleAcces::INTERDIT;
+                $this->assertSame($attendu, ControleAcces::verifier(self::utilisateur($profil), $page), "{$profil->value} sur $page");
+            }
+        }
+        // Cloisonnement : le département administratif n'ouvre jamais le volet médical
+        $this->assertSame(ControleAcces::INTERDIT, ControleAcces::verifier(self::utilisateur(Profil::ADMINISTRATIF), 'volet_medical'));
+    }
+
     public function testConnexionEtDeconnexionNeSontPasProtegees(): void
     {
         $this->assertFalse(ControleAcces::estProtegee('connexion'));

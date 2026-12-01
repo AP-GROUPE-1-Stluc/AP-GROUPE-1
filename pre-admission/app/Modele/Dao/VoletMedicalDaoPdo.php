@@ -1,6 +1,7 @@
 <?php
 namespace App\Modele\Dao;
 
+use App\Modele\Service\HistoriqueVoletMedical;
 use App\Modele\Service\ValidationVoletMedical;
 use PDO;
 
@@ -98,23 +99,72 @@ final class VoletMedicalDaoPdo
 
     /**
      * Enregistre le volet médical dans UNE transaction : si une requête échoue, rien n'est enregistré.
+     * Chaque changement est inscrit dans l'historique (auteur, date, valeur avant / après),
+     * dans la même transaction : pas de modification sans trace, pas de trace sans modification.
      *
      * @param array $donnees données validées par ValidationVoletMedical
+     * @return int nombre de changements enregistrés (0 si rien n'a changé)
      */
-    public function enregistrer(int $idPreadmission, int $idPatient, int $idMedecin, array $donnees, ?string $maintenant = null): void
+    public function enregistrer(int $idPreadmission, int $idPatient, int $idMedecin, array $donnees, ?string $maintenant = null): int
     {
         $maintenant ??= date('Y-m-d H:i:s');
         $this->pdo->beginTransaction();
         try {
+            $ref = $this->referentiels();
+            $changements = HistoriqueVoletMedical::changements(
+                $this->volet($idPreadmission, $idPatient),
+                $donnees,
+                array_column($ref['pathologies'], 'libelle', 'id'),
+                array_column($ref['medicaments'], 'nom_commercial', 'id')
+            );
+            if ($changements === []) {
+                $this->pdo->commit();
+                return 0;
+            }
+
             $this->enregistrerDossier($idPatient, $idMedecin, $donnees, $maintenant);
             $this->enregistrerPathologies($idPatient, $donnees['pathologies']);
             $this->enregistrerTraitements($idPatient, $idMedecin, $donnees, $maintenant);
             $this->enregistrerAvis($idPreadmission, $idMedecin, $donnees, $maintenant);
+            $this->journaliser($idPreadmission, $idPatient, $idMedecin, $changements, $maintenant);
             $this->pdo->commit();
+            return count($changements);
         } catch (\Throwable $erreur) {
             $this->pdo->rollBack();
             throw $erreur;
         }
+    }
+
+    /** Historique (ajout seul) : une ligne par changement. */
+    private function journaliser(int $idPreadmission, int $idPatient, int $idMedecin, array $changements, string $maintenant): void
+    {
+        $requete = $this->pdo->prepare(
+            'INSERT INTO historique_volet_medical (id_preadmission, id_patient, id_personnel, date_action, rubrique, action,
+                    ancienne_valeur, nouvelle_valeur)
+             VALUES (:preadmission, :patient, :medecin, :date, :rubrique, :action, :ancienne, :nouvelle)'
+        );
+        foreach ($changements as $c) {
+            $requete->execute([
+                'preadmission' => $idPreadmission, 'patient' => $idPatient, 'medecin' => $idMedecin, 'date' => $maintenant,
+                'rubrique' => $c['rubrique'], 'action' => $c['action'],
+                'ancienne' => $c['ancienne_valeur'], 'nouvelle' => $c['nouvelle_valeur'],
+            ]);
+        }
+    }
+
+    /** Historique du volet médical d'un patient, le plus récent en premier, avec le nom de l'auteur. */
+    public function historique(int $idPatient): array
+    {
+        $requete = $this->pdo->prepare(
+            'SELECT h.id_preadmission, h.date_action, h.rubrique, h.action, h.ancienne_valeur, h.nouvelle_valeur,
+                    p.nom AS auteur_nom, p.prenom AS auteur_prenom
+             FROM historique_volet_medical h
+             JOIN personnel p ON p.id_personnel = h.id_personnel
+             WHERE h.id_patient = :p
+             ORDER BY h.date_action DESC, h.id_historique DESC'
+        );
+        $requete->execute(['p' => $idPatient]);
+        return $requete->fetchAll(PDO::FETCH_ASSOC);
     }
 
     private function enregistrerDossier(int $idPatient, int $idMedecin, array $d, string $maintenant): void

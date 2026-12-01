@@ -48,7 +48,7 @@ final class VoletMedicalControleur
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $this->vue($entete, $ref, $this->valeursDepuisLaBase($idPreadmission, $idPatient), [],
-                null, isset($_GET['enregistre']) ? 'Données médicales enregistrées.' : null);
+                null, self::messageEnregistrement($_GET['enregistre'] ?? null));
             return;
         }
         if (!Session::verifierCsrf($_POST['csrf'] ?? null)) {
@@ -70,14 +70,27 @@ final class VoletMedicalControleur
         }
 
         try {
-            $this->dao->enregistrer($idPreadmission, $idPatient, $utilisateur->id, $donnees);
+            $nombre = $this->dao->enregistrer($idPreadmission, $idPatient, $utilisateur->id, $donnees);
         } catch (\PDOException $e) {
             error_log('Volet médical non enregistré : ' . $e->getMessage());
             $valeurs = $_POST + ['traitements' => $this->dao->volet($idPreadmission, $idPatient)['traitements']];
             $this->vue($entete, $ref, $valeurs, [], 'Erreur lors de l\'enregistrement : rien n\'a été enregistré. Réessayez.', null, 500);
             return;
         }
-        Rendu::rediriger('volet_medical', ['id' => $idPreadmission, 'enregistre' => 1]);
+        Rendu::rediriger('volet_medical', ['id' => $idPreadmission, 'enregistre' => $nombre]);
+    }
+
+    /** Message après enregistrement : nombre de changements tracés dans l'historique. */
+    private static function messageEnregistrement(mixed $nombre): ?string
+    {
+        if (!is_string($nombre) || !ctype_digit($nombre)) {
+            return null;
+        }
+        return match ((int) $nombre) {
+            0       => 'Aucune modification : rien n\'a été changé.',
+            1       => 'Données médicales enregistrées : 1 modification tracée dans l\'historique.',
+            default => 'Données médicales enregistrées : ' . $nombre . ' modifications tracées dans l\'historique.',
+        };
     }
 
     /** Valeurs du formulaire lues en base (affichage initial). */
@@ -107,6 +120,7 @@ final class VoletMedicalControleur
             'erreurs'     => $erreurs,
             'erreur'      => $erreur,
             'info'        => $info,
+            'historique'  => $this->dao->historique((int) $entete['id_patient']),
         ], $code);
     }
 }

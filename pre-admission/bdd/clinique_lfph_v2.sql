@@ -468,3 +468,22 @@ SELECT * FROM (
   SELECT 'Lévothyrox',  'Lévothyroxine',        'Comprimé', '75 µg'
 ) AS m
 WHERE NOT EXISTS (SELECT 1 FROM medicament);
+
+-- =====================================================================
+-- Traçabilité du volet médical (évolution n° 3, Sprint 4)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS historique_volet_medical (
+  id_historique   INT AUTO_INCREMENT PRIMARY KEY,
+  id_preadmission INT NOT NULL,
+  id_patient      INT NOT NULL,
+  id_personnel    INT NOT NULL,
+  date_action     DATETIME NOT NULL,
+  rubrique        VARCHAR(50) NOT NULL,
+  action          VARCHAR(20) NOT NULL,
+  ancienne_valeur TEXT NULL,
+  nouvelle_valeur TEXT NULL,
+  KEY idx_historique_patient (id_patient, date_action),
+  CONSTRAINT fk_historique_preadm    FOREIGN KEY (id_preadmission) REFERENCES preadmission(id_preadmission),
+  CONSTRAINT fk_historique_patient   FOREIGN KEY (id_patient)      REFERENCES patient(id_patient),
+  CONSTRAINT fk_historique_personnel FOREIGN KEY (id_personnel)    REFERENCES personnel(id_personnel)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
