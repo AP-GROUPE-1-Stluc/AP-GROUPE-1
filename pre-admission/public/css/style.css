@@ -76,3 +76,34 @@ label.radio, label.case { display: flex; align-items: center; gap: 8px; font-wei
 .statut-brouillon { background: #eef0f3; color: #4a5766; }
 .statut-validee { background: #e9f5ec; color: #1f6b35; }
 .statut-rejetee { background: #fdecec; color: #a12622; }
+
+/* ---- Volet médical (profil médecin) ---- */
+.visuellement-cache { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.badge-restreint { display: inline-block; padding: 6px 12px; border-radius: 8px; background: #fff6d6; border: 1px solid #e7c75a; color: #7a5a00; font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
+.titre-page .titre-centre { flex: 1; text-align: center; font-size: 1.3rem; margin: 0; }
+.titre-page .lien-bouton { align-self: center; }
+.resume-patient { margin: 12px 0 20px; }
+.resume-titre { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.resume-titre span { color: #5b6b7d; font-weight: 600; }
+.resume-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 20px; margin: 12px 0 0; }
+.resume-grille dt { font-size: 0.85rem; color: #5b6b7d; font-weight: 600; }
+.resume-grille dd { margin: 2px 0 0; }
+.bloc-medical { display: flex; flex-direction: column; }
+.bloc-medical h2 { border-left: 4px solid #1c4f8a; padding-left: 10px; }
+.bloc-medical h3.sous-bloc { font-size: 1rem; color: #1c4f8a; margin: 18px 0 0; }
+textarea { width: 100%; padding: 10px; border: 1px solid #b9c6d6; border-radius: 6px; font-size: 1rem; font-family: inherit; resize: vertical; margin-top: 10px; }
+textarea:focus { outline: 2px solid #1c4f8a; outline-offset: 1px; }
+.en-erreur textarea { border-color: #a12622; }
+.interrupteurs { display: flex; flex-wrap: wrap; gap: 12px 28px; border: 0; padding: 0; margin: 14px 0 0; }
+.interrupteur { display: inline-flex; align-items: center; gap: 10px; font-weight: 400; margin: 0; cursor: pointer; position: relative; }
+.interrupteur input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.interrupteur .curseur { width: 40px; height: 22px; border-radius: 999px; background: #cfd8e3; position: relative; transition: background .15s; flex: none; }
+.interrupteur .curseur::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.interrupteur input:checked + .curseur { background: #1f9d55; }
+.interrupteur input:checked + .curseur::after { transform: translateX(18px); }
+.interrupteur input:focus-visible + .curseur { outline: 2px solid #1c4f8a; outline-offset: 2px; }
+.confidentiel { margin: auto 0 0; padding-top: 14px; font-size: 0.85rem; font-style: italic; color: #5b6b7d; }
+.case-supprimer { margin: 0; cursor: pointer; }
+.statut-avis-favorable { background: #e9f5ec; color: #1f6b35; }
+.statut-avis-a_discuter { background: #fff6d6; color: #7a5a00; }
+.statut-avis-defavorable { background: #fdecec; color: #a12622; }

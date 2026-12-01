@@ -25,6 +25,8 @@ final class ControleAcces
         'preadmission_patient'      => Profil::SECRETAIRE,
         'preadmission_sejour'       => Profil::SECRETAIRE,
         'preadmission_confirmation' => Profil::SECRETAIRE,
+        // Volet médical : médecin uniquement (données de santé)
+        'volet_medical'             => Profil::MEDECIN,
     ];
 
     public static function estProtegee(string $page): bool
@@ -42,5 +44,20 @@ final class ControleAcces
             return self::INTERDIT;
         }
         return self::AUTORISE;
+    }
+
+    /**
+     * Volet médical d'une pré-admission : en plus du profil médecin (vérifié par le contrôleur frontal),
+     * seul le praticien responsable de cette pré-admission y accède, et pas sur un brouillon.
+     *
+     * @param array|null $entete pré-admission lue en base (id_personnel_responsable, statut)
+     */
+    public static function peutOuvrirVoletMedical(?Utilisateur $utilisateur, ?array $entete): bool
+    {
+        return $utilisateur !== null
+            && $entete !== null
+            && $utilisateur->profil === Profil::MEDECIN
+            && (int) $entete['id_personnel_responsable'] === $utilisateur->id
+            && $entete['statut'] !== 'BROUILLON';
     }
 }
