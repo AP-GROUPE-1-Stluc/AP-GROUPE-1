@@ -27,6 +27,8 @@ final class ControleAcces
         'preadmission_confirmation' => Profil::SECRETAIRE,
         // Volet médical : médecin uniquement (données de santé)
         'volet_medical'             => Profil::MEDECIN,
+        // Validation de la prise en charge : département administratif uniquement
+        'prise_en_charge'           => Profil::ADMINISTRATIF,
     ];
 
     public static function estProtegee(string $page): bool

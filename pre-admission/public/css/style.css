@@ -115,3 +115,11 @@ textarea:focus { outline: 2px solid #1c4f8a; outline-offset: 1px; }
 .action-ajout { background: #e9f5ec; color: #1f6b35; }
 .action-modification { background: #fff6d6; color: #7a5a00; }
 .action-suppression { background: #fdecec; color: #a12622; }
+
+/* ---- Validation de la prise en charge (département administratif) ---- */
+.bandeau-dossier { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin: 12px 0 20px; }
+.titre-dossier { font-size: 1.2rem; margin: 0 0 4px; }
+.decision { margin-top: 20px; }
+.decision .actions { justify-content: flex-start; }
+.bouton-danger { background: #a12622; }
+.bouton-danger:hover { background: #821d1a; }
