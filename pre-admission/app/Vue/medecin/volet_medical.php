@@ -28,7 +28,7 @@ $confidentiel = '<p class="confidentiel">* Données confidentielles — accès r
   <div class="titre-page">
     <a class="lien-bouton" href="index.php?page=accueil_medecin">← Mes pré-admissions</a>
     <h1 class="titre-centre">Consultation &amp; complément médical — <?= e($entete['nom_usage'] . ', ' . $entete['prenom']) ?></h1>
-    <span class="badge-restreint">🔒 Accès restreint médecin</span>
+    <span class="badge-restreint">Accès restreint médecin</span>
   </div>
 
   <?php if (!empty($erreur)): ?>
@@ -60,7 +60,7 @@ $confidentiel = '<p class="confidentiel">* Données confidentielles — accès r
     <div class="colonnes">
       <!-- 4. Antécédents -->
       <section class="bloc bloc-medical">
-        <h2>🔒 4. Antécédents médicaux &amp; chirurgicaux</h2>
+        <h2>4. Antécédents médicaux &amp; chirurgicaux</h2>
         <div class="champ<?= isset($erreurs['antecedents_detail']) ? ' en-erreur' : '' ?>">
           <label for="antecedents_detail" class="visuellement-cache">Antécédents détaillés</label>
           <textarea id="antecedents_detail" name="antecedents_detail" rows="6" maxlength="<?= VM::TEXTE_LONG_MAX ?>"
@@ -84,7 +84,7 @@ $confidentiel = '<p class="confidentiel">* Données confidentielles — accès r
 
       <!-- 5. Allergies -->
       <section class="bloc bloc-medical">
-        <h2>🔒 5. Allergies &amp; intolérances</h2>
+        <h2>5. Allergies &amp; intolérances</h2>
         <div class="champ<?= isset($erreurs['allergies_detail']) ? ' en-erreur' : '' ?>">
           <label for="allergies_detail" class="visuellement-cache">Allergies connues</label>
           <textarea id="allergies_detail" name="allergies_detail" rows="6" maxlength="<?= VM::TEXTE_LONG_MAX ?>"
@@ -103,7 +103,7 @@ $confidentiel = '<p class="confidentiel">* Données confidentielles — accès r
 
       <!-- 6. Traitements -->
       <section class="bloc bloc-medical">
-        <h2>🔒 6. Traitements médicamenteux en cours</h2>
+        <h2>6. Traitements médicamenteux en cours</h2>
         <div class="tableau-defilant">
           <table class="tableau">
             <thead>
@@ -122,7 +122,7 @@ $confidentiel = '<p class="confidentiel">* Données confidentielles — accès r
                   <td>
                     <label class="case case-supprimer">
                       <input type="checkbox" name="supprimer_traitement[]" value="<?= e($cle) ?>" <?= in_array($cle, $aSupprimer, true) ? 'checked' : '' ?>>
-                      <span class="visuellement-cache">Supprimer <?= e($t['nom_commercial']) ?></span> 🗑
+                      <span class="visuellement-cache">Supprimer <?= e($t['nom_commercial']) ?></span>
                     </label>
                   </td>
                 </tr>
@@ -152,7 +152,7 @@ $confidentiel = '<p class="confidentiel">* Données confidentielles — accès r
 
       <!-- 7. Avis pré-opératoire -->
       <section class="bloc bloc-medical">
-        <h2>🔒 7. Avis pré-opératoire</h2>
+        <h2>7. Avis pré-opératoire</h2>
         <div class="champ<?= isset($erreurs['avis_detaille']) ? ' en-erreur' : '' ?>">
           <label for="avis_detaille" class="visuellement-cache">Avis détaillé</label>
           <textarea id="avis_detaille" name="avis_detaille" rows="6" maxlength="<?= VM::TEXTE_LONG_MAX ?>"
@@ -175,7 +175,7 @@ $confidentiel = '<p class="confidentiel">* Données confidentielles — accès r
 
   <!-- Traçabilité : qui a changé quoi, et quand -->
   <section class="bloc bloc-medical historique">
-    <h2>🔒 Historique des modifications</h2>
+    <h2>Historique des modifications</h2>
     <?php if ($historique === []): ?>
       <p class="note">Aucune modification enregistrée pour ce patient.</p>
     <?php else: ?>

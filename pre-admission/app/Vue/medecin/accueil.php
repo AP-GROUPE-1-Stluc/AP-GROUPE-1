@@ -17,7 +17,7 @@ require_once __DIR__ . '/../partials/formulaire.php';
       <h1>Espace médecin</h1>
       <p class="sous-titre">Pré-admissions dont vous êtes le praticien responsable : consultation et complément du volet médical.</p>
     </div>
-    <span class="badge-restreint">🔒 Accès restreint médecin</span>
+    <span class="badge-restreint">Accès restreint médecin</span>
   </div>
 
   <section class="bloc">
