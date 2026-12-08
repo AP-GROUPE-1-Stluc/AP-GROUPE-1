@@ -180,6 +180,18 @@ final class ValidationPreadmissionTest extends TestCase
     {
         $this->assertArrayHasKey('id_service', $this->erreursSejour(['id_service' => '999']));
         $this->assertArrayHasKey('id_personnel_responsable', $this->erreursSejour(['id_personnel_responsable' => '1']));  // pas un médecin
+    }
+
+    public function testLeMedecinDoitExercerDansLeServiceChoisi(): void
+    {
+        $servicesDesMedecins = [2 => 1, 5 => 2];   // Dr n° 2 en service 1, Dr n° 5 en service 2
+        $valider = fn(array $m) => ValidationPreadmission::sejour(array_merge(self::sejourValide(), $m), [1, 2], [2, 5],
+            $this->aujourdhui, $servicesDesMedecins)[1];
+
+        $this->assertSame([], $valider(['id_service' => '1', 'id_personnel_responsable' => '2']));
+        $this->assertSame([], $valider(['id_service' => '2', 'id_personnel_responsable' => '5']));
+        $this->assertSame('Ce médecin n\'exerce pas dans le service choisi.',
+            $valider(['id_service' => '2', 'id_personnel_responsable' => '2'])['id_personnel_responsable']);
         $this->assertArrayHasKey('type_sejour', $this->erreursSejour(['type_sejour' => 'AUTRE']));
     }
 }

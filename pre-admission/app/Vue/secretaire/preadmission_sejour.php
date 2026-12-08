@@ -16,11 +16,7 @@ require __DIR__ . '/../partials/haut.php';
 require __DIR__ . '/../partials/entete.php';
 require_once __DIR__ . '/../partials/formulaire.php';
 
-$services   = array_column($ref['services'], 'nom', 'id');
-$praticiens = [];
-foreach ($ref['praticiens'] as $p) {
-    $praticiens[$p['id']] = 'Dr ' . $p['prenom'] . ' ' . $p['nom'];
-}
+$services = array_column($ref['services'], 'nom', 'id');
 $nomComplet = trim(($patient['civilite'] ?? '') . ' ' . $patient['prenom'] . ' ' . $patient['nom_usage']);
 if (!empty($patient['nom_naissance']) && $patient['nom_naissance'] !== $patient['nom_usage']) {
     $nomComplet .= ' (né(e) ' . $patient['nom_naissance'] . ')';
@@ -62,7 +58,20 @@ if (!empty($patient['nom_naissance']) && $patient['nom_naissance'] !== $patient[
         <?= boutons_radio('type_sejour', 'Type de séjour', V::TYPES_SEJOUR, $valeurs, $erreurs, true) ?>
         <div class="ligne">
           <?= liste('id_service', 'Service concerné', $services, $valeurs, $erreurs, true) ?>
-          <?= liste('id_personnel_responsable', 'Praticien responsable', $praticiens, $valeurs, $erreurs, true) ?>
+          <?php $choisi = is_scalar($valeurs['id_personnel_responsable'] ?? null) ? (string) $valeurs['id_personnel_responsable'] : ''; ?>
+          <div class="champ<?= isset($erreurs['id_personnel_responsable']) ? ' en-erreur' : '' ?>">
+            <label for="id_personnel_responsable">Praticien responsable <span class="etoile">*</span></label>
+            <!-- data-service : le script ne propose que les médecins du service choisi ; le serveur le vérifie aussi -->
+            <select id="id_personnel_responsable" name="id_personnel_responsable" required>
+              <option value="">— Choisir —</option>
+              <?php foreach ($ref['praticiens'] as $p): ?>
+                <option value="<?= e((string) $p['id']) ?>" data-service="<?= e((string) $p['id_service']) ?>"
+                        <?= (string) $p['id'] === $choisi ? 'selected' : '' ?>>Dr <?= e($p['prenom'] . ' ' . $p['nom']) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <p class="note" id="aucun-medecin" hidden>Aucun médecin n'est rattaché à ce service.</p>
+            <?= message_erreur('id_personnel_responsable', $erreurs) ?>
+          </div>
         </div>
         <div class="ligne">
           <?= champ('date_prevue_admission', 'Date d\'entrée prévue', $valeurs, $erreurs, ['type' => 'date', 'obligatoire' => true, 'attributs' => ['min' => date('Y-m-d')]]) ?>
@@ -98,4 +107,5 @@ if (!empty($patient['nom_naissance']) && $patient['nom_naissance'] !== $patient[
     </div>
   </form>
 </main>
+<script src="js/medecins_du_service.js"></script>
 <?php require __DIR__ . '/../partials/bas.php'; ?>

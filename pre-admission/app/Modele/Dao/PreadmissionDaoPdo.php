@@ -39,16 +39,25 @@ final class PreadmissionDaoPdo
             'services' => $this->pdo->query(
                 'SELECT id_service AS id, nom_service AS nom FROM service WHERE est_medical = 1 ORDER BY nom_service'
             )->fetchAll(PDO::FETCH_ASSOC),
-            // Praticiens = personnel actif qui possède l'habilitation MEDECIN (rien de codé en dur)
-            'praticiens' => $this->pdo->query(
-                "SELECT p.id_personnel AS id, p.nom, p.prenom
-                 FROM personnel p
-                 JOIN possede po     ON po.id_personnel = p.id_personnel
-                 JOIN habilitation h ON h.id_habilitation = po.id_habilitation
-                 WHERE h.code_profil = 'MEDECIN' AND p.compte_actif = 1
-                 ORDER BY p.nom, p.prenom"
-            )->fetchAll(PDO::FETCH_ASSOC),
+            // Praticiens = personnel actif avec une habilitation MEDECIN encore valide (rien de codé en dur),
+            // avec son service : la secrétaire ne peut choisir qu'un médecin du service concerné
+            'praticiens' => $this->praticiens(),
         ];
+    }
+
+    private function praticiens(?string $aujourdhui = null): array
+    {
+        $requete = $this->pdo->prepare(
+            "SELECT p.id_personnel AS id, p.nom, p.prenom, p.id_service
+             FROM personnel p
+             JOIN possede po     ON po.id_personnel = p.id_personnel
+             JOIN habilitation h ON h.id_habilitation = po.id_habilitation
+             WHERE h.code_profil = 'MEDECIN' AND p.compte_actif = 1
+               AND (po.date_expiration IS NULL OR po.date_expiration >= :aujourdhui)
+             ORDER BY p.nom, p.prenom"
+        );
+        $requete->execute(['aujourdhui' => $aujourdhui ?? date('Y-m-d')]);
+        return $requete->fetchAll(PDO::FETCH_ASSOC);
     }
 
     // ------------------------------------------------------------ patient déjà connu
