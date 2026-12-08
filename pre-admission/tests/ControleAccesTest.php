@@ -88,6 +88,21 @@ final class ControleAccesTest extends TestCase
         $this->assertSame(ControleAcces::INTERDIT, ControleAcces::verifier(self::utilisateur(Profil::ADMINISTRATIF), 'volet_medical'));
     }
 
+    public function testGestionDesComptesReserveeALInformaticien(): void
+    {
+        foreach (['accueil_informaticien', 'compte_nouveau', 'compte'] as $page) {
+            $this->assertSame(ControleAcces::NON_CONNECTE, ControleAcces::verifier(null, $page), $page);
+            foreach (Profil::cases() as $profil) {
+                $attendu = $profil === Profil::INFORMATICIEN ? ControleAcces::AUTORISE : ControleAcces::INTERDIT;
+                $this->assertSame($attendu, ControleAcces::verifier(self::utilisateur($profil), $page), "{$profil->value} sur $page");
+            }
+        }
+        // Séparation des rôles : l'informaticien n'ouvre aucune page de données patient
+        foreach (['accueil_secretaire', 'preadmission_patient', 'volet_medical', 'prise_en_charge'] as $page) {
+            $this->assertSame(ControleAcces::INTERDIT, ControleAcces::verifier(self::utilisateur(Profil::INFORMATICIEN), $page), $page);
+        }
+    }
+
     public function testConnexionEtDeconnexionNeSontPasProtegees(): void
     {
         $this->assertFalse(ControleAcces::estProtegee('connexion'));
