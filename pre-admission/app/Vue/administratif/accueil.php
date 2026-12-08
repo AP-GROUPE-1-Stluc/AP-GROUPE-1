@@ -18,6 +18,7 @@ $nom = fn(array $l) => trim(($l['civilite'] ?? '') . ' ' . $l['prenom'] . ' ' . 
       <h1>Département administratif &amp; facturation</h1>
       <p class="sous-titre">Validation de la prise en charge des pré-admissions (données administratives uniquement).</p>
     </div>
+    <a class="lien-bouton principal" href="index.php?page=statistiques">Taux d'occupation des chambres</a>
   </div>
 
   <section class="bloc">

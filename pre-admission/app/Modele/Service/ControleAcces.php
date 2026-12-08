@@ -29,6 +29,8 @@ final class ControleAcces
         'volet_medical'             => Profil::MEDECIN,
         // Validation de la prise en charge : département administratif uniquement
         'prise_en_charge'           => Profil::ADMINISTRATIF,
+        // Statistiques d'occupation des chambres : département administratif uniquement
+        'statistiques'              => Profil::ADMINISTRATIF,
         // Gestion des comptes et des habilitations : informaticien admin uniquement
         'compte_nouveau'            => Profil::INFORMATICIEN,
         'compte'                    => Profil::INFORMATICIEN,
