@@ -17,6 +17,8 @@ final class GestionComptesControleur
         'reactive'   => 'Compte réactivé.',
         'revoque'    => 'Compte révoqué : habilitations closes, fiche Personnel conservée.',
         'mot_passe'  => 'Mot de passe réinitialisé.',
+        'chef'       => 'Médecin désigné chef de son service : il voit toutes les pré-admissions du service (volet médical en lecture seule).',
+        'plus_chef'  => 'Rôle de chef de service retiré.',
     ];
 
     public function __construct(private readonly G $dao) {}
@@ -131,6 +133,21 @@ final class GestionComptesControleur
                 }
                 $this->dao->reinitialiserMotDePasse($idPersonnel, $d['mot_de_passe_hash']);
                 Rendu::rediriger('compte', ['id' => $idPersonnel, 'ok' => 'mot_passe']);
+
+            case 'chef_designer':
+                // Seul un médecin actif, rattaché à un service médical, peut être chef de ce service
+                if ($fiche['etat'] !== G::ACTIF || $fiche['code_profil'] !== 'MEDECIN' || $fiche['id_service'] === null
+                    || (int) $fiche['est_medical'] !== 1) {
+                    $this->vueCompte($fiche, $ref, [], [],
+                        'Seul un médecin actif, rattaché à un service médical, peut être désigné chef de service.', null, 409);
+                    return;
+                }
+                $this->dao->designerChef($idPersonnel);
+                Rendu::rediriger('compte', ['id' => $idPersonnel, 'ok' => 'chef']);
+
+            case 'chef_retirer':
+                $this->dao->retirerChef($idPersonnel);
+                Rendu::rediriger('compte', ['id' => $idPersonnel, 'ok' => 'plus_chef']);
 
             default:
                 $this->vueCompte($fiche, $ref, [], [], 'Action inconnue.', null, 400);

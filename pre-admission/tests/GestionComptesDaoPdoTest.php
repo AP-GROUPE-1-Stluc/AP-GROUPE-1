@@ -21,7 +21,7 @@ final class GestionComptesDaoPdoTest extends TestCase
         $this->pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         $this->pdo->exec('PRAGMA foreign_keys = ON');
         foreach ([
-            'CREATE TABLE service (id_service INTEGER PRIMARY KEY, nom_service TEXT)',
+            'CREATE TABLE service (id_service INTEGER PRIMARY KEY, nom_service TEXT, est_medical INTEGER NOT NULL DEFAULT 1, id_chef_service INTEGER)',
             'CREATE TABLE personnel (id_personnel INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT NOT NULL, prenom TEXT NOT NULL, email TEXT,
                 telephone TEXT, fonction TEXT, identifiant TEXT NOT NULL UNIQUE, mot_de_passe_hash TEXT NOT NULL,
                 compte_actif INTEGER NOT NULL DEFAULT 1, derniere_connexion TEXT, id_service INTEGER REFERENCES service)',
@@ -33,7 +33,7 @@ final class GestionComptesDaoPdoTest extends TestCase
         ] as $sql) {
             $this->pdo->exec($sql);
         }
-        $this->pdo->exec("INSERT INTO service VALUES (4, 'Anesthésie')");
+        $this->pdo->exec("INSERT INTO service VALUES (4, 'Anesthésie', 1, NULL), (5, 'Administration', 0, NULL)");
         $this->pdo->exec("INSERT INTO habilitation VALUES (1, 'SECRETAIRE', 'Secrétaire médicale'), (2, 'MEDECIN', 'Médecin'),
             (3, 'ADMINISTRATIF', 'Département administratif'), (4, 'INFORMATICIEN', 'Informaticien admin')");
         $this->pdo->exec("INSERT INTO module VALUES (1, 'Gestion des comptes & droits'), (3, 'Dossier médical')");
@@ -122,6 +122,36 @@ final class GestionComptesDaoPdoTest extends TestCase
         $this->dao->reinitialiserMotDePasse($id, $d['mot_de_passe_hash']);
         $this->assertNull($this->auth->authentifier('p.moreau', 'MotDePasse2026'));
         $this->assertNotNull($this->auth->authentifier('p.moreau', 'NouveauSecret2027'));
+    }
+
+    private function chefDuService(int $idService): ?int
+    {
+        $id = $this->pdo->query("SELECT id_chef_service FROM service WHERE id_service = $idService")->fetchColumn();
+        return $id === null || $id === false ? null : (int) $id;
+    }
+
+    public function testDesignerEtRetirerLeChefDeSonService(): void
+    {
+        $id = $this->creerMedecin();   // médecin du service Anesthésie (4)
+        $this->dao->designerChef($id);
+        $this->assertSame($id, $this->chefDuService(4));
+        $this->assertSame($id, (int) $this->dao->fiche($id)['id_chef_service']);
+
+        $this->dao->retirerChef($id);
+        $this->assertNull($this->chefDuService(4));
+    }
+
+    public function testUnCompteRevoqueOuQuiNEstPlusMedecinNEstPlusChef(): void
+    {
+        $id = $this->creerMedecin();
+        $this->dao->designerChef($id);
+        $this->dao->attribuerProfil($id, 'ADMINISTRATIF', null);
+        $this->assertNull($this->chefDuService(4));
+
+        $this->dao->attribuerProfil($id, 'MEDECIN', null);
+        $this->dao->designerChef($id);
+        $this->dao->revoquer($id);
+        $this->assertNull($this->chefDuService(4));
     }
 
     public function testMatriceHeriteeDuProfil(): void

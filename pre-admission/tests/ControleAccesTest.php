@@ -59,6 +59,22 @@ final class ControleAccesTest extends TestCase
         }
     }
 
+    public function testResponsableEnEcritureChefDeServiceEnLectureAutresRefuses(): void
+    {
+        $dossier = ['id_personnel_responsable' => 1, 'id_chef_service' => 7, 'statut' => 'EN_ATTENTE_VALIDATION'];
+        $responsable = self::utilisateur(Profil::MEDECIN);                                  // id 1
+        $chef        = new Utilisateur(7, 'chef', 'CHEF', 'Service', Profil::MEDECIN);
+        $autre       = new Utilisateur(8, 'autre', 'AUTRE', 'Medecin', Profil::MEDECIN);
+
+        $this->assertSame(ControleAcces::ECRITURE, ControleAcces::niveauVoletMedical($responsable, $dossier));
+        $this->assertSame(ControleAcces::LECTURE, ControleAcces::niveauVoletMedical($chef, $dossier));
+        $this->assertNull(ControleAcces::niveauVoletMedical($autre, $dossier));
+        $this->assertNull(ControleAcces::niveauVoletMedical($chef, ['statut' => 'BROUILLON'] + $dossier));      // pas les brouillons
+        $this->assertNull(ControleAcces::niveauVoletMedical($chef, ['id_chef_service' => null] + $dossier));    // service sans chef
+        $administratifId7 = new Utilisateur(7, 'adm', 'ADM', 'Ini', Profil::ADMINISTRATIF);
+        $this->assertNull(ControleAcces::niveauVoletMedical($administratifId7, $dossier));                       // seul un médecin
+    }
+
     public function testVoletMedicalReserveAuMedecinResponsable(): void
     {
         $dossier = ['id_personnel_responsable' => 1, 'statut' => 'EN_ATTENTE_VALIDATION'];

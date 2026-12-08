@@ -51,18 +51,35 @@ final class ControleAcces
         return self::AUTORISE;
     }
 
+    public const ECRITURE = 'ECRITURE';
+    public const LECTURE  = 'LECTURE';
+
     /**
-     * Volet médical d'une pré-admission : en plus du profil médecin (vérifié par le contrôleur frontal),
-     * seul le praticien responsable de cette pré-admission y accède, et pas sur un brouillon.
+     * Volet médical d'une pré-admission (jamais sur un brouillon), en plus du profil médecin :
+     * - ECRITURE pour le praticien responsable de la pré-admission ;
+     * - LECTURE  pour le chef du service de la pré-admission ;
+     * - null     pour tout autre utilisateur (refus).
      *
-     * @param array|null $entete pré-admission lue en base (id_personnel_responsable, statut)
+     * @param array|null $entete pré-admission lue en base (id_personnel_responsable, id_chef_service, statut)
      */
+    public static function niveauVoletMedical(?Utilisateur $utilisateur, ?array $entete): ?string
+    {
+        if ($utilisateur === null || $entete === null || $utilisateur->profil !== Profil::MEDECIN
+            || $entete['statut'] === 'BROUILLON') {
+            return null;
+        }
+        if ((int) $entete['id_personnel_responsable'] === $utilisateur->id) {
+            return self::ECRITURE;
+        }
+        if (($entete['id_chef_service'] ?? null) !== null && (int) $entete['id_chef_service'] === $utilisateur->id) {
+            return self::LECTURE;
+        }
+        return null;
+    }
+
+    /** Le médecin peut-il ouvrir le volet médical (en lecture ou en écriture) ? */
     public static function peutOuvrirVoletMedical(?Utilisateur $utilisateur, ?array $entete): bool
     {
-        return $utilisateur !== null
-            && $entete !== null
-            && $utilisateur->profil === Profil::MEDECIN
-            && (int) $entete['id_personnel_responsable'] === $utilisateur->id
-            && $entete['statut'] !== 'BROUILLON';
+        return self::niveauVoletMedical($utilisateur, $entete) !== null;
     }
 }

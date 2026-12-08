@@ -81,6 +81,31 @@ $case = fn($v) => (int) $v === 1 ? '<span class="droit oui" aria-label="Oui">✓
     </section>
 
     <section class="bloc">
+      <?php if ($f['code_profil'] === 'MEDECIN' && $f['nom_service'] !== null && (int) $f['est_medical'] === 1): ?>
+        <?php $estChef = $f['id_chef_service'] !== null && (int) $f['id_chef_service'] === (int) $f['id_personnel']; ?>
+        <h2>Chef de service</h2>
+        <p class="note">
+          <?php if ($estChef): ?>
+            Chef du service <?= e($f['nom_service']) ?> : voit toutes les pré-admissions du service (volet médical en lecture seule).
+          <?php elseif ($f['id_chef_service'] !== null): ?>
+            Chef actuel du service <?= e($f['nom_service']) ?> : Dr <?= e($f['chef_prenom'] . ' ' . $f['chef_nom']) ?>. Le désigner remplacera ce chef.
+          <?php else: ?>
+            Le service <?= e($f['nom_service']) ?> n'a pas de chef.
+          <?php endif; ?>
+        </p>
+        <form method="post" action="index.php?page=compte&amp;id=<?= e((string) $f['id_personnel']) ?>" novalidate>
+          <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+          <div class="actions actions-gauche">
+            <?php if ($estChef): ?>
+              <button type="submit" name="action" value="chef_retirer" class="bouton-secondaire">Retirer le rôle de chef</button>
+            <?php else: ?>
+              <button type="submit" name="action" value="chef_designer" <?= $f['etat'] !== 'ACTIF' ? 'disabled' : '' ?>>Désigner chef de <?= e($f['nom_service']) ?></button>
+            <?php endif; ?>
+          </div>
+        </form>
+        <hr class="separateur">
+      <?php endif; ?>
+
       <h2>Réinitialiser le mot de passe</h2>
       <form method="post" action="index.php?page=compte&amp;id=<?= e((string) $f['id_personnel']) ?>" novalidate>
         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">

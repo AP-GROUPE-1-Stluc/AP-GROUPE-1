@@ -45,10 +45,12 @@ final class GestionComptesDaoPdo
     {
         $requete = $this->pdo->prepare(
             'SELECT p.id_personnel, p.nom, p.prenom, p.email, p.telephone, p.fonction, p.identifiant, p.compte_actif,
-                    p.derniere_connexion, s.nom_service, h.id_habilitation, h.code_profil, h.libelle_role,
+                    p.derniere_connexion, p.id_service, s.nom_service, s.est_medical, s.id_chef_service,
+                    ch.prenom AS chef_prenom, ch.nom AS chef_nom, h.id_habilitation, h.code_profil, h.libelle_role,
                     po.date_attribution, po.date_expiration
              FROM personnel p
              LEFT JOIN service s ON s.id_service = p.id_service
+             LEFT JOIN personnel ch ON ch.id_personnel = s.id_chef_service
              LEFT JOIN possede po ON po.id_personnel = p.id_personnel
                     AND (po.date_expiration IS NULL OR po.date_expiration >= :aujourdhui)
              LEFT JOIN habilitation h ON h.id_habilitation = po.id_habilitation
@@ -145,12 +147,28 @@ final class GestionComptesDaoPdo
         $this->pdo->beginTransaction();
         try {
             $this->clore($idPersonnel, null, $aujourdhui);
+            $this->retirerChef($idPersonnel);   // un compte révoqué n'est plus chef de service
             $this->suspendre($idPersonnel);
             $this->pdo->commit();
         } catch (\Throwable $erreur) {
             $this->pdo->rollBack();
             throw $erreur;
         }
+    }
+
+    /** Désigne le médecin chef de SON service (remplace le chef précédent de ce service). */
+    public function designerChef(int $idPersonnel): void
+    {
+        $this->pdo->prepare(
+            'UPDATE service SET id_chef_service = :id
+             WHERE id_service = (SELECT id_service FROM personnel WHERE id_personnel = :id2)'
+        )->execute(['id' => $idPersonnel, 'id2' => $idPersonnel]);
+    }
+
+    /** Retire le rôle de chef de service (aucun service n'a plus ce médecin pour chef). */
+    public function retirerChef(int $idPersonnel): void
+    {
+        $this->pdo->prepare('UPDATE service SET id_chef_service = NULL WHERE id_chef_service = :id')->execute(['id' => $idPersonnel]);
     }
 
     /** Remplace le mot de passe par un nouveau hash (le mot de passe en clair n'arrive jamais ici). */
@@ -169,6 +187,9 @@ final class GestionComptesDaoPdo
         $idHabilitation = (int) $h->fetchColumn();
 
         $this->clore($idPersonnel, $idHabilitation, $aujourdhui);
+        if ($codeProfil !== 'MEDECIN') {
+            $this->retirerChef($idPersonnel);   // seul un médecin peut être chef de service
+        }
 
         $existe = $this->pdo->prepare('SELECT 1 FROM possede WHERE id_personnel = :p AND id_habilitation = :h');
         $existe->execute(['p' => $idPersonnel, 'h' => $idHabilitation]);

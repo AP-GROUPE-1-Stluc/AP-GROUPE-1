@@ -22,14 +22,20 @@ $nirMasque = substr($nir, 0, 1) . ' ' . substr($nir, 1, 2) . ' ' . substr($nir, 
 $pathologiesCochees = array_map('intval', (array) ($valeurs['pathologies'] ?? []));
 $aSupprimer = (array) ($valeurs['supprimer_traitement'] ?? []);
 $texte = fn(string $cle) => is_scalar($valeurs[$cle] ?? null) ? (string) $valeurs[$cle] : '';
-$confidentiel = '<p class="confidentiel">* Données confidentielles — accès réservé au médecin responsable.</p>';
+$confidentiel = '<p class="confidentiel">* Données confidentielles — accès réservé au médecin responsable et au chef de service.</p>';
+$lecture = !empty($entete['lecture_seule']);   // chef de service : consultation sans modification
 ?>
 <main class="large">
   <div class="titre-page">
     <a class="lien-bouton" href="index.php?page=accueil_medecin">← Mes pré-admissions</a>
-    <h1 class="titre-centre">Consultation &amp; complément médical — <?= e($entete['nom_usage'] . ', ' . $entete['prenom']) ?></h1>
-    <span class="badge-restreint">Accès restreint médecin</span>
+    <h1 class="titre-centre"><?= $lecture ? 'Consultation médicale' : 'Consultation &amp; complément médical' ?> — <?= e($entete['nom_usage'] . ', ' . $entete['prenom']) ?></h1>
+    <span class="badge-restreint"><?= $lecture ? 'Lecture seule — chef de service' : 'Accès restreint médecin' ?></span>
   </div>
+
+  <?php if ($lecture): ?>
+    <p class="message info">Vous consultez ce dossier en tant que chef du service <?= e($entete['nom_service']) ?> :
+      seul le médecin responsable (Dr <?= e($entete['medecin_prenom'] . ' ' . $entete['medecin_nom']) ?>) peut le modifier.</p>
+  <?php endif; ?>
 
   <?php if (!empty($erreur)): ?>
     <div class="message erreur" role="alert"><?= e($erreur) ?></div>
@@ -56,6 +62,8 @@ $confidentiel = '<p class="confidentiel">* Données confidentielles — accès r
 
   <form method="post" action="index.php?page=volet_medical&amp;id=<?= e((string) $entete['id_preadmission']) ?>" novalidate>
     <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+    <!-- Chef de service : tous les champs sont désactivés (le serveur refuse aussi tout enregistrement) -->
+    <fieldset class="sans-cadre"<?= $lecture ? ' disabled' : '' ?>>
 
     <div class="colonnes">
       <!-- 4. Antécédents -->
@@ -132,6 +140,7 @@ $confidentiel = '<p class="confidentiel">* Données confidentielles — accès r
         </div>
         <?= message_erreur('traitements', $erreurs) ?>
 
+        <?php if (!$lecture): ?>
         <h3 class="sous-bloc">+ Ajouter un traitement</h3>
         <?php
         $medicaments = [];
@@ -147,6 +156,7 @@ $confidentiel = '<p class="confidentiel">* Données confidentielles — accès r
           <?= champ('nouveau_frequence', 'Fréquence', $valeurs, $erreurs, ['attributs' => ['maxlength' => 50, 'placeholder' => '3x/j']]) ?>
           <?= liste('nouveau_voie', 'Voie', choix_simples(VM::VOIES), $valeurs, $erreurs) ?>
         </div>
+        <?php endif; ?>
         <?= $confidentiel ?>
       </section>
 
@@ -167,9 +177,15 @@ $confidentiel = '<p class="confidentiel">* Données confidentielles — accès r
       </section>
     </div>
 
+    </fieldset>
+
     <div class="actions">
-      <a class="lien-bouton" href="index.php?page=accueil_medecin">Annuler</a>
-      <button type="submit">Enregistrer les données médicales</button>
+      <?php if ($lecture): ?>
+        <a class="lien-bouton" href="index.php?page=accueil_medecin">Retour</a>
+      <?php else: ?>
+        <a class="lien-bouton" href="index.php?page=accueil_medecin">Annuler</a>
+        <button type="submit">Enregistrer les données médicales</button>
+      <?php endif; ?>
     </div>
   </form>
 

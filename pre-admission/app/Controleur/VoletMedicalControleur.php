@@ -14,14 +14,16 @@ final class VoletMedicalControleur
 {
     public function __construct(private readonly VoletMedicalDaoPdo $dao) {}
 
-    /** Accueil du médecin : ses pré-admissions. */
+    /** Accueil du médecin : ses pré-admissions, et celles de son service s'il en est le chef. */
     public function liste(): void
     {
         $utilisateur = Session::utilisateur();
         Rendu::vue('medecin/accueil', [
-            'utilisateur'   => $utilisateur,
-            'csrf'          => Session::jetonCsrf(),
-            'preadmissions' => $this->dao->preadmissionsDuMedecin($utilisateur->id),
+            'utilisateur'     => $utilisateur,
+            'csrf'            => Session::jetonCsrf(),
+            'preadmissions'   => $this->dao->preadmissionsDuMedecin($utilisateur->id),
+            'servicesDuChef'  => $this->dao->servicesDuChef($utilisateur->id),
+            'duService'       => $this->dao->preadmissionsDesServicesDuChef($utilisateur->id),
         ]);
     }
 
@@ -36,11 +38,13 @@ final class VoletMedicalControleur
             Rendu::vue('erreur404', [], 404);
             return;
         }
-        // Contrôle côté serveur : un autre médecin, ou une adresse tapée à la main, est refusé
-        if (!ControleAcces::peutOuvrirVoletMedical($utilisateur, $entete)) {
+        // Contrôle côté serveur : écriture pour le responsable, lecture pour le chef du service, refus sinon
+        $niveau = ControleAcces::niveauVoletMedical($utilisateur, $entete);
+        if ($niveau === null) {
             Rendu::vue('erreur403', [], 403);
             return;
         }
+        $entete['lecture_seule'] = $niveau === ControleAcces::LECTURE;
 
         $idPreadmission = (int) $entete['id_preadmission'];
         $idPatient      = (int) $entete['id_patient'];
@@ -49,6 +53,11 @@ final class VoletMedicalControleur
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $this->vue($entete, $ref, $this->valeursDepuisLaBase($idPreadmission, $idPatient), [],
                 null, self::messageEnregistrement($_GET['enregistre'] ?? null));
+            return;
+        }
+        // Le chef de service consulte mais ne modifie pas : tout enregistrement est refusé côté serveur
+        if ($entete['lecture_seule']) {
+            Rendu::vue('erreur403', [], 403);
             return;
         }
         if (!Session::verifierCsrf($_POST['csrf'] ?? null)) {
