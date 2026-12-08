@@ -132,8 +132,11 @@ final class ValidationPreadmission
      *
      * @param int[] $idsServices   services existants en base
      * @param int[] $idsPraticiens médecins existants en base
+     * @param array $servicesDesPraticiens [id du médecin => id de son service] : le médecin doit exercer
+     *                                     dans le service choisi (contrôle ignoré si le tableau est vide)
      */
-    public static function sejour(array $saisie, array $idsServices, array $idsPraticiens, ?DateTimeImmutable $aujourdhui = null): array
+    public static function sejour(array $saisie, array $idsServices, array $idsPraticiens, ?DateTimeImmutable $aujourdhui = null,
+                                  array $servicesDesPraticiens = []): array
     {
         $aujourdhui ??= new DateTimeImmutable('today');
         $e = [];
@@ -144,6 +147,10 @@ final class ValidationPreadmission
         $d['type_sejour']              = self::choix($saisie, 'type_sejour', array_keys(self::TYPES_SEJOUR), true, $e);
         $d['id_service']               = self::identifiant($saisie, 'id_service', $idsServices, true, $e);
         $d['id_personnel_responsable'] = self::identifiant($saisie, 'id_personnel_responsable', $idsPraticiens, true, $e);
+        if ($servicesDesPraticiens !== [] && $d['id_service'] !== null && $d['id_personnel_responsable'] !== null
+            && (int) ($servicesDesPraticiens[$d['id_personnel_responsable']] ?? 0) !== $d['id_service']) {
+            $e['id_personnel_responsable'] = 'Ce médecin n\'exerce pas dans le service choisi.';
+        }
 
         $entree = self::date($saisie, 'date_prevue_admission', true, $e);
         if ($entree !== null && $entree < $aujourdhui) {

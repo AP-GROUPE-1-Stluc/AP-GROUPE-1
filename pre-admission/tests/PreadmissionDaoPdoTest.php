@@ -18,9 +18,9 @@ final class PreadmissionDaoPdoTest extends TestCase
         $this->pdo->exec('CREATE TABLE service (id_service INTEGER PRIMARY KEY, nom_service TEXT, est_medical INTEGER NOT NULL DEFAULT 1)');
         $this->pdo->exec('CREATE TABLE organisme_amo (id_organisme INTEGER PRIMARY KEY, nom_organisme TEXT, code_caisse TEXT)');
         $this->pdo->exec('CREATE TABLE mutuelle (id_mutuelle INTEGER PRIMARY KEY, nom_mutuelle TEXT)');
-        $this->pdo->exec('CREATE TABLE personnel (id_personnel INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, compte_actif INTEGER)');
+        $this->pdo->exec('CREATE TABLE personnel (id_personnel INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, compte_actif INTEGER, id_service INTEGER)');
         $this->pdo->exec('CREATE TABLE habilitation (id_habilitation INTEGER PRIMARY KEY, code_profil TEXT)');
-        $this->pdo->exec('CREATE TABLE possede (id_personnel INTEGER, id_habilitation INTEGER)');
+        $this->pdo->exec('CREATE TABLE possede (id_personnel INTEGER, id_habilitation INTEGER, date_expiration TEXT)');
         $this->pdo->exec('CREATE TABLE patient (id_patient INTEGER PRIMARY KEY AUTOINCREMENT, civilite TEXT, nom_naissance TEXT,
             nom_usage TEXT NOT NULL, prenom TEXT NOT NULL, date_naissance TEXT NOT NULL, sexe TEXT NOT NULL, lieu_naissance TEXT,
             nationalite TEXT, numero_securite_sociale TEXT NOT NULL UNIQUE, cle_nir TEXT NOT NULL, adresse TEXT, code_postal TEXT,
@@ -45,8 +45,8 @@ final class PreadmissionDaoPdoTest extends TestCase
         $this->pdo->exec("INSERT INTO organisme_amo VALUES (1, 'CPAM du Rhône', '691'), (2, 'CPAM de Paris', '751')");
         $this->pdo->exec("INSERT INTO mutuelle VALUES (1, 'Harmonie Mutuelle'), (2, 'MGEN')");
         $this->pdo->exec("INSERT INTO habilitation VALUES (1, 'SECRETAIRE'), (2, 'MEDECIN')");
-        $this->pdo->exec("INSERT INTO personnel VALUES (1, 'MARTIN', 'Julie', 1), (2, 'LEROY', 'Sophie', 1), (3, 'ANCIEN', 'Paul', 0)");
-        $this->pdo->exec('INSERT INTO possede VALUES (1, 1), (2, 2), (3, 2)');
+        $this->pdo->exec("INSERT INTO personnel VALUES (1, 'MARTIN', 'Julie', 1, 1), (2, 'LEROY', 'Sophie', 1, 1), (3, 'ANCIEN', 'Paul', 0, 2), (4, 'CHANGE', 'Lou', 1, 2)");
+        $this->pdo->exec("INSERT INTO possede VALUES (1, 1, NULL), (2, 2, NULL), (3, 2, NULL), (4, 2, '2000-01-01')");
 
         $this->dao = new PreadmissionDaoPdo($this->pdo);
         $jour = new DateTimeImmutable('2026-11-10');
@@ -155,8 +155,9 @@ final class PreadmissionDaoPdoTest extends TestCase
     public function testPraticiensSontLesMedecinsActifs(): void
     {
         $praticiens = $this->dao->referentiels()['praticiens'];
-        $this->assertCount(1, $praticiens);                         // ni la secrétaire, ni le compte désactivé
+        $this->assertCount(1, $praticiens);   // ni la secrétaire, ni le compte désactivé, ni l'habilitation médecin expirée
         $this->assertSame('LEROY', $praticiens[0]['nom']);
+        $this->assertEquals(1, $praticiens[0]['id_service']);   // son service, pour filtrer la liste
     }
 
     public function testServicesInternesNonProposesALaPreadmission(): void

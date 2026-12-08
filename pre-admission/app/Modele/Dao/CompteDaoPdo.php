@@ -47,6 +47,26 @@ final class CompteDaoPdo implements CompteDao
         );
     }
 
+    /**
+     * Le compte connecté est-il toujours autorisé (actif, avec une habilitation valide du même profil) ?
+     * Vérifié à chaque page protégée : une suspension ou une révocation prend effet immédiatement,
+     * même pour une session déjà ouverte.
+     */
+    public function estToujoursAutorise(int $idPersonnel, Profil $profil): bool
+    {
+        $requete = $this->pdo->prepare(
+            'SELECT 1
+             FROM personnel p
+             JOIN possede po     ON po.id_personnel = p.id_personnel
+             JOIN habilitation h ON h.id_habilitation = po.id_habilitation
+             WHERE p.id_personnel = :id AND p.compte_actif = 1 AND h.code_profil = :profil
+               AND (po.date_expiration IS NULL OR po.date_expiration >= :aujourdhui)
+             LIMIT 1'
+        );
+        $requete->execute(['id' => $idPersonnel, 'profil' => $profil->value, 'aujourdhui' => date('Y-m-d')]);
+        return (bool) $requete->fetchColumn();
+    }
+
     public function enregistrerConnexion(int $idPersonnel): void
     {
         $requete = $this->pdo->prepare(self::SQL_DERNIERE_CONNEXION);

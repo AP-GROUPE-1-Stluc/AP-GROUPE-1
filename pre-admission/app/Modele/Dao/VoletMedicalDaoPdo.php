@@ -36,6 +36,37 @@ final class VoletMedicalDaoPdo
         return $requete->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Chef de service : toutes les pré-admissions (hors brouillons) des services dont il est le chef,
+     * avec le médecin responsable de chacune.
+     */
+    public function preadmissionsDesServicesDuChef(int $idChef): array
+    {
+        $requete = $this->pdo->prepare(
+            "SELECT pa.id_preadmission, pa.statut, pa.motif_hospitalisation, pa.type_sejour,
+                    pa.date_prevue_admission, pa.heure_prevue_admission, pa.id_personnel_responsable,
+                    p.civilite, p.nom_usage, p.prenom, p.date_naissance, s.nom_service, a.avis_global,
+                    m.nom AS medecin_nom, m.prenom AS medecin_prenom
+             FROM preadmission pa
+             JOIN service s         ON s.id_service = pa.id_service
+             JOIN patient p         ON p.id_patient = pa.id_patient
+             JOIN personnel m       ON m.id_personnel = pa.id_personnel_responsable
+             LEFT JOIN avis_preop a ON a.id_preadmission = pa.id_preadmission
+             WHERE s.id_chef_service = :chef AND pa.statut <> 'BROUILLON'
+             ORDER BY pa.date_prevue_admission, pa.heure_prevue_admission"
+        );
+        $requete->execute(['chef' => $idChef]);
+        return $requete->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** Noms des services dont le médecin est le chef (vide s'il n'est chef d'aucun service). */
+    public function servicesDuChef(int $idChef): array
+    {
+        $requete = $this->pdo->prepare('SELECT nom_service FROM service WHERE id_chef_service = :chef ORDER BY nom_service');
+        $requete->execute(['chef' => $idChef]);
+        return $requete->fetchAll(PDO::FETCH_COLUMN);
+    }
+
     // ------------------------------------------------------------ lecture d'un dossier
 
     /** En-tête du dossier : pré-admission, résumé du patient et praticien responsable. */
@@ -45,7 +76,7 @@ final class VoletMedicalDaoPdo
             'SELECT pa.id_preadmission, pa.id_patient, pa.id_personnel_responsable, pa.statut,
                     pa.motif_hospitalisation, pa.date_prevue_admission, pa.heure_prevue_admission,
                     p.nom_usage, p.prenom, p.sexe, p.date_naissance, p.numero_securite_sociale,
-                    s.nom_service, m.nom AS medecin_nom, m.prenom AS medecin_prenom
+                    pa.id_service, s.nom_service, s.id_chef_service, m.nom AS medecin_nom, m.prenom AS medecin_prenom
              FROM preadmission pa
              JOIN patient p   ON p.id_patient = pa.id_patient
              JOIN service s   ON s.id_service = pa.id_service

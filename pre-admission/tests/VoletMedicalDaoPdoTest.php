@@ -14,7 +14,7 @@ final class VoletMedicalDaoPdoTest extends TestCase
         $this->pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         $this->pdo->exec('PRAGMA foreign_keys = ON');
         foreach ([
-            'CREATE TABLE service (id_service INTEGER PRIMARY KEY, nom_service TEXT)',
+            'CREATE TABLE service (id_service INTEGER PRIMARY KEY, nom_service TEXT, est_medical INTEGER NOT NULL DEFAULT 1, id_chef_service INTEGER)',
             'CREATE TABLE personnel (id_personnel INTEGER PRIMARY KEY, nom TEXT, prenom TEXT)',
             'CREATE TABLE patient (id_patient INTEGER PRIMARY KEY, civilite TEXT, nom_usage TEXT, prenom TEXT, sexe TEXT,
                 date_naissance TEXT, numero_securite_sociale TEXT)',
@@ -40,7 +40,7 @@ final class VoletMedicalDaoPdoTest extends TestCase
         ] as $sql) {
             $this->pdo->exec($sql);
         }
-        $this->pdo->exec("INSERT INTO service VALUES (1, 'Orthopédie')");
+        $this->pdo->exec("INSERT INTO service VALUES (1, 'Orthopédie', 1, 5), (2, 'Cardiologie', 1, NULL)");
         $this->pdo->exec("INSERT INTO personnel VALUES (2, 'LEROY', 'Sophie'), (5, 'MOREAU', 'Paul')");
         $this->pdo->exec("INSERT INTO patient VALUES (1, 'M.', 'MOREL', 'Paul', 'M', '1985-07-14', '1850775123456')");
         $this->pdo->exec("INSERT INTO preadmission VALUES
@@ -191,6 +191,26 @@ final class VoletMedicalDaoPdoTest extends TestCase
         } catch (PDOException) {
             $this->assertSame(0, $this->compter('historique_volet_medical'));
         }
+    }
+
+    // ------------------------------------------------------------ chef de service
+
+    public function testChefDeServiceVoitToutesLesPreadmissionsDeSonServiceSaufBrouillons(): void
+    {
+        // Dr MOREAU (n° 5) est chef d'Orthopédie : il voit la n° 1 (Dr LEROY) et la n° 3 (lui), pas le brouillon n° 2
+        $liste = $this->dao->preadmissionsDesServicesDuChef(5);
+        $this->assertSame([3, 1], array_map('intval', array_column($liste, 'id_preadmission')));
+        $this->assertSame('LEROY', $liste[1]['medecin_nom']);
+        $this->assertSame(['Orthopédie'], $this->dao->servicesDuChef(5));
+
+        // Dr LEROY n'est chef d'aucun service : pas de liste de service
+        $this->assertSame([], $this->dao->servicesDuChef(2));
+        $this->assertSame([], $this->dao->preadmissionsDesServicesDuChef(2));
+    }
+
+    public function testEnteteIndiqueLeChefDuService(): void
+    {
+        $this->assertEquals(5, $this->dao->entete(1)['id_chef_service']);
     }
 
     public function testInjectionSqlEnregistreeCommeDuTexte(): void

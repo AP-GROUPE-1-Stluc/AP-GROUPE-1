@@ -123,3 +123,20 @@ textarea:focus { outline: 2px solid #1c4f8a; outline-offset: 1px; }
 .decision .actions { justify-content: flex-start; }
 .bouton-danger { background: #a12622; }
 .bouton-danger:hover { background: #821d1a; }
+
+/* ---- Gestion des comptes (informaticien admin) ---- */
+.etat-actif { background: #e9f5ec; color: #1f6b35; }
+.etat-suspendu { background: #fff6d6; color: #7a5a00; }
+.etat-revoque { background: #fdecec; color: #a12622; }
+.actions-gauche { justify-content: flex-start; }
+.matrice td:not(:first-child), .matrice th:not(:first-child) { text-align: center; }
+.droit { font-weight: 700; }
+.droit.oui { color: #1f6b35; }
+.droit.non { color: #9aa7b6; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+code { font-family: Consolas, "Courier New", monospace; font-size: .92em; }
+
+/* ---- Chef de service : volet médical en lecture seule ---- */
+fieldset.sans-cadre { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.sans-cadre[disabled] textarea, fieldset.sans-cadre[disabled] select, fieldset.sans-cadre[disabled] input { background: #f3f6fa; color: #1d2733; cursor: default; }
+.separateur { border: 0; border-top: 1px solid #d8e0ea; margin: 20px 0; }

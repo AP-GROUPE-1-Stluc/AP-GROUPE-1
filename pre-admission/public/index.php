@@ -8,9 +8,9 @@ declare(strict_types=1);
 require __DIR__ . '/../app/autoload.php';
 require __DIR__ . '/../app/fonctions.php';
 
-use App\Controleur\AccueilControleur;
 use App\Controleur\ConnexionControleur;
 use App\Controleur\DeconnexionControleur;
+use App\Controleur\GestionComptesControleur;
 use App\Controleur\PreadmissionControleur;
 use App\Controleur\PriseEnChargeControleur;
 use App\Controleur\Rendu;
@@ -18,6 +18,7 @@ use App\Controleur\Session;
 use App\Controleur\VoletMedicalControleur;
 use App\Modele\Dao\CompteDaoPdo;
 use App\Modele\Dao\Database;
+use App\Modele\Dao\GestionComptesDaoPdo;
 use App\Modele\Dao\PreadmissionDaoPdo;
 use App\Modele\Dao\PriseEnChargeDaoPdo;
 use App\Modele\Dao\VoletMedicalDaoPdo;
@@ -36,6 +37,18 @@ if (ControleAcces::estProtegee($page)) {
             Rendu::vue('erreur403', [], 403);
             exit;
     }
+    // Compte suspendu ou révoqué depuis l'ouverture de la session : déconnexion immédiate
+    try {
+        $utilisateur = Session::utilisateur();
+        if (!(new CompteDaoPdo(Database::connexion()))->estToujoursAutorise($utilisateur->id, $utilisateur->profil)) {
+            Session::detruire();
+            Rendu::rediriger('connexion');
+        }
+    } catch (\PDOException $e) {
+        error_log('Base de données inaccessible : ' . $e->getMessage());
+        Rendu::vue('erreur500', [], 500);
+        exit;
+    }
     header('Cache-Control: no-store');   // pas de page en cache après déconnexion
 }
 
@@ -50,8 +63,20 @@ switch ($page) {
         (new DeconnexionControleur())->deconnecter();
         break;
 
-    case 'accueil_informaticien':
-        (new AccueilControleur())->afficher($page);
+    case 'accueil_informaticien':       // gestion des comptes et des habilitations
+    case 'compte_nouveau':
+    case 'compte':
+        try {
+            $controleur = new GestionComptesControleur(new GestionComptesDaoPdo(Database::connexion()));
+            match ($page) {
+                'accueil_informaticien' => $controleur->liste(),
+                'compte_nouveau'        => $controleur->nouveau(),
+                'compte'                => $controleur->compte(),
+            };
+        } catch (\PDOException $e) {
+            error_log('Base de données inaccessible : ' . $e->getMessage());
+            Rendu::vue('erreur500', [], 500);
+        }
         break;
 
     case 'accueil_administratif':       // pré-admissions à valider

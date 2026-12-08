@@ -103,7 +103,8 @@ final class PreadmissionControleur
         }
 
         [$donnees, $erreurs] = ValidationPreadmission::sejour(
-            $_POST, array_column($ref['services'], 'id'), array_column($ref['praticiens'], 'id')
+            $_POST, array_column($ref['services'], 'id'), array_column($ref['praticiens'], 'id'), null,
+            array_column($ref['praticiens'], 'id_service', 'id')
         );
         if ($erreurs !== []) {
             $this->vueSejour($ref, $patient, $_POST, $erreurs, 'Le formulaire contient des erreurs : rien n\'a été enregistré.', 422);
