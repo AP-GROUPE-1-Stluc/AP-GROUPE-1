@@ -93,7 +93,7 @@ final class ControleAccesTest extends TestCase
 
     public function testPriseEnChargeReserveeAuDepartementAdministratif(): void
     {
-        foreach (['accueil_administratif', 'prise_en_charge'] as $page) {
+        foreach (['accueil_administratif', 'prise_en_charge', 'statistiques'] as $page) {
             $this->assertSame(ControleAcces::NON_CONNECTE, ControleAcces::verifier(null, $page), $page);
             foreach (Profil::cases() as $profil) {
                 $attendu = $profil === Profil::ADMINISTRATIF ? ControleAcces::AUTORISE : ControleAcces::INTERDIT;

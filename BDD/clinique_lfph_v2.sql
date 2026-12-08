@@ -500,3 +500,36 @@ ALTER TABLE service
 UPDATE service s
 JOIN personnel p ON p.identifiant = 'medecin' AND p.id_service = s.id_service
 SET s.id_chef_service = p.id_personnel;
+
+-- =====================================================================
+-- Occupations fictives des chambres (évolution n° 5, Sprint 4)
+-- =====================================================================
+INSERT INTO patient (civilite, nom_naissance, nom_usage, prenom, date_naissance, sexe, numero_securite_sociale, cle_nir, tel_portable)
+SELECT * FROM (
+  SELECT 'M.' AS c, 'FICTIF-STAT' AS nn, 'FICTIF-STAT' AS nu, 'Alain' AS p, DATE('1960-01-10') AS d, 'M' AS s, '1600175999501' AS nir, '01' AS cle, '0600000001' AS t UNION ALL
+  SELECT 'Mme', 'FICTIF-STAT', 'FICTIF-STAT', 'Brigitte', DATE('1965-02-11'), 'F', '2650275999502', '02', '0600000002' UNION ALL
+  SELECT 'M.',  'FICTIF-STAT', 'FICTIF-STAT', 'Claude',   DATE('1970-03-12'), 'M', '1700375999503', '03', '0600000003' UNION ALL
+  SELECT 'Mme', 'FICTIF-STAT', 'FICTIF-STAT', 'Denise',   DATE('1975-04-13'), 'F', '2750475999504', '04', '0600000004' UNION ALL
+  SELECT 'M.',  'FICTIF-STAT', 'FICTIF-STAT', 'Émile',    DATE('1980-05-14'), 'M', '1800575999505', '05', '0600000005' UNION ALL
+  SELECT 'Mme', 'FICTIF-STAT', 'FICTIF-STAT', 'Fanny',    DATE('1985-06-15'), 'F', '2850675999506', '06', '0600000006' UNION ALL
+  SELECT 'M.',  'FICTIF-STAT', 'FICTIF-STAT', 'Gérard',   DATE('1990-07-16'), 'M', '1900775999507', '07', '0600000007'
+) AS f
+WHERE NOT EXISTS (SELECT 1 FROM patient p WHERE p.numero_securite_sociale = f.nir);
+
+-- Occupations fictives (créées seulement si le même lit n'est pas déjà occupé à la même date d'entrée)
+INSERT INTO occupation (date_entree, date_sortie, numero_lit, id_patient, numero_chambre)
+SELECT o.entree, o.sortie, o.lit, p.id_patient, o.chambre
+FROM (
+  -- Chirurgie digestive (A101 : 1 lit, A102 : 2 lits)
+  SELECT '1600175999501' AS nir, 'A101' AS chambre, 1 AS lit, TIMESTAMP('2026-11-01 14:00:00') AS entree, TIMESTAMP('2026-11-11 10:00:00') AS sortie UNION ALL
+  SELECT '2650275999502', 'A102', 1, TIMESTAMP('2026-11-05 14:00:00'), TIMESTAMP('2026-11-25 10:00:00') UNION ALL
+  SELECT '1700375999503', 'A102', 2, TIMESTAMP('2026-10-28 14:00:00'), TIMESTAMP('2026-11-03 10:00:00') UNION ALL
+  -- Cardiologie (A201 : 1 lit, A202 : 2 lits)
+  SELECT '2750475999504', 'A201', 1, TIMESTAMP('2026-11-01 14:00:00'), TIMESTAMP('2026-12-01 10:00:00') UNION ALL
+  SELECT '1800575999505', 'A202', 1, TIMESTAMP('2026-11-10 14:00:00'), TIMESTAMP('2026-11-20 10:00:00') UNION ALL
+  SELECT '2850675999506', 'A202', 2, TIMESTAMP('2026-11-25 14:00:00'), TIMESTAMP('2026-12-05 10:00:00') UNION ALL
+  -- Orthopédie (B101 : 1 lit, B102 : 2 lits)
+  SELECT '1900775999507', 'B101', 1, TIMESTAMP('2026-11-15 14:00:00'), TIMESTAMP('2026-11-18 10:00:00')
+) AS o
+JOIN patient p ON p.numero_securite_sociale = o.nir
+WHERE NOT EXISTS (SELECT 1 FROM occupation x WHERE x.numero_chambre = o.chambre AND x.numero_lit = o.lit AND x.date_entree = o.entree);

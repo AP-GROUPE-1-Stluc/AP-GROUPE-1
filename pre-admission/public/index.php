@@ -15,12 +15,14 @@ use App\Controleur\PreadmissionControleur;
 use App\Controleur\PriseEnChargeControleur;
 use App\Controleur\Rendu;
 use App\Controleur\Session;
+use App\Controleur\StatistiquesControleur;
 use App\Controleur\VoletMedicalControleur;
 use App\Modele\Dao\CompteDaoPdo;
 use App\Modele\Dao\Database;
 use App\Modele\Dao\GestionComptesDaoPdo;
 use App\Modele\Dao\PreadmissionDaoPdo;
 use App\Modele\Dao\PriseEnChargeDaoPdo;
+use App\Modele\Dao\StatistiquesDaoPdo;
 use App\Modele\Dao\VoletMedicalDaoPdo;
 use App\Modele\Service\AuthService;
 use App\Modele\Service\ControleAcces;
@@ -73,6 +75,15 @@ switch ($page) {
                 'compte_nouveau'        => $controleur->nouveau(),
                 'compte'                => $controleur->compte(),
             };
+        } catch (\PDOException $e) {
+            error_log('Base de données inaccessible : ' . $e->getMessage());
+            Rendu::vue('erreur500', [], 500);
+        }
+        break;
+
+    case 'statistiques':                // taux d'occupation des chambres
+        try {
+            (new StatistiquesControleur(new StatistiquesDaoPdo(Database::connexion())))->afficher();
         } catch (\PDOException $e) {
             error_log('Base de données inaccessible : ' . $e->getMessage());
             Rendu::vue('erreur500', [], 500);

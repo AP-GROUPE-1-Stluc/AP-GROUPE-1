@@ -140,3 +140,18 @@ code { font-family: Consolas, "Courier New", monospace; font-size: .92em; }
 fieldset.sans-cadre { border: 0; padding: 0; margin: 0; min-width: 0; }
 fieldset.sans-cadre[disabled] textarea, fieldset.sans-cadre[disabled] select, fieldset.sans-cadre[disabled] input { background: #f3f6fa; color: #1d2733; cursor: default; }
 .separateur { border: 0; border-top: 1px solid #d8e0ea; margin: 20px 0; }
+
+/* ---- Statistiques d'occupation (département administratif) ---- */
+.filtres { margin: 12px 0 20px; }
+.ligne-filtres { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; }
+input[type=month] { width: 100%; padding: 10px; border: 1px solid #b9c6d6; border-radius: 6px; font-size: 1rem; font-family: inherit; }
+.indicateurs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; }
+.indicateur { display: flex; flex-direction: column; gap: 4px; }
+.indicateur-libelle { font-size: .85rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5b6b7d; }
+.indicateur-valeur { font-size: 2rem; color: #1c4f8a; }
+.cellule-taux { display: flex; align-items: center; gap: 10px; min-width: 220px; }
+.barre-taux { flex: 1; height: 10px; border-radius: 999px; background: #e6edf6; overflow: hidden; }
+.barre-taux span { display: block; height: 100%; background: #1c4f8a; border-radius: 999px; }
+@media (max-width: 800px) {
+  .ligne-filtres, .indicateurs { grid-template-columns: 1fr; }
+}
