@@ -143,7 +143,7 @@ fieldset.sans-cadre[disabled] textarea, fieldset.sans-cadre[disabled] select, fi
 
 /* ---- Statistiques d'occupation (département administratif) ---- */
 .filtres { margin: 12px 0 20px; }
-.ligne-filtres { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; }
+.ligne-filtres { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
 input[type=month] { width: 100%; padding: 10px; border: 1px solid #b9c6d6; border-radius: 6px; font-size: 1rem; font-family: inherit; }
 .indicateurs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; }
 .indicateur { display: flex; flex-direction: column; gap: 4px; }
