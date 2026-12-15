@@ -533,3 +533,33 @@ FROM (
 ) AS o
 JOIN patient p ON p.numero_securite_sociale = o.nir
 WHERE NOT EXISTS (SELECT 1 FROM occupation x WHERE x.numero_chambre = o.chambre AND x.numero_lit = o.lit AND x.date_entree = o.entree);
+
+-- =====================================================================
+-- Un médecin par service (évolution n° 6, Sprint 4)
+-- =====================================================================
+-- Médecins fictifs (créés seulement si l'identifiant n'existe pas)
+INSERT INTO personnel (nom, prenom, email, telephone, fonction, identifiant, mot_de_passe_hash, id_service)
+SELECT n.nom, n.prenom, n.email, n.telephone, n.fonction, n.identifiant, ref.mot_de_passe_hash, n.id_service
+FROM (
+  SELECT 'BERNARD' AS nom, 'Paul' AS prenom, 'p.bernard@clinique-lfph.fr' AS email, '0400000005' AS telephone,
+         'Cardiologue' AS fonction, 'medecin_cardio' AS identifiant, 2 AS id_service UNION ALL
+  SELECT 'PETIT', 'Lucas', 'l.petit@clinique-lfph.fr', '0400000006', 'Chirurgien orthopédiste', 'medecin_ortho', 3 UNION ALL
+  SELECT 'ROUX', 'Emma', 'e.roux@clinique-lfph.fr', '0400000007', 'Anesthésiste', 'medecin_anesth', 4
+) n
+JOIN personnel ref ON ref.identifiant = 'medecin'
+WHERE NOT EXISTS (SELECT 1 FROM personnel p WHERE p.identifiant = n.identifiant);
+
+-- Habilitation MEDECIN (ajoutée seulement si elle manque)
+INSERT INTO possede (id_personnel, id_habilitation, date_attribution)
+SELECT p.id_personnel, h.id_habilitation, '2026-09-01'
+FROM personnel p
+JOIN habilitation h ON h.code_profil = 'MEDECIN'
+WHERE p.identifiant IN ('medecin_cardio', 'medecin_ortho', 'medecin_anesth')
+  AND NOT EXISTS (SELECT 1 FROM possede po WHERE po.id_personnel = p.id_personnel AND po.id_habilitation = h.id_habilitation);
+
+-- Chef de service, seulement pour les services qui n'en ont pas
+UPDATE service s
+JOIN personnel p ON p.id_service = s.id_service
+                AND p.identifiant IN ('medecin_cardio', 'medecin_ortho', 'medecin_anesth')
+SET s.id_chef_service = p.id_personnel
+WHERE s.id_chef_service IS NULL;

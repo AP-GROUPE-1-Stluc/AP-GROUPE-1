@@ -13,6 +13,7 @@ Lab de test : données fictives, purgées et comptes modifiés à la fin du proj
 |---|---|
 | Secrétaire médicale | `secretaire / Secret2026!` |
 | Médecin | `medecin / Medecin2026!` |
+| Médecins des autres services | `medecin_cardio`, `medecin_ortho`, `medecin_anesth` (même mot de passe que `medecin`) |
 | Département administratif | `administratif / Admin2026!` |
 | Informaticien admin | `informaticien / Info2026!` |
 
